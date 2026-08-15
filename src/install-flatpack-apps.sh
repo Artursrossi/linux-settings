@@ -18,6 +18,7 @@
 # - Switcheroo
 # - Obsidian
 # - Resources
+# - gThumb (Image viewer and organizer for HEIC format)
 
 #!/bin/bash
 
@@ -53,6 +54,7 @@ FLATPAK_APPS=(
     io.gitlab.adhami3310.Converter
     md.obsidian.Obsidian
     net.nokyan.Resources
+    org.gnome.gThumb
 )
 
 ###################################################################################################################################
