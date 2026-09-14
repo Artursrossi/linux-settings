@@ -7,6 +7,7 @@
 # - blueman
 # - nmap
 # - telnet
+# - gh (GitHub CLI)
 # Apps list:
 # - Google Chrome
 # - Visual Studio Code
@@ -14,6 +15,7 @@
 # - Node Version Manager
 # - Veracrypt
 # - KDiskMark
+# - Claude Code
 
 #!/bin/bash
 
@@ -38,6 +40,7 @@ PACKAGES=(
     blueman
     nmap
     telnet
+    gh
 )
 
 ###################################################################################################################################
@@ -131,6 +134,12 @@ nvm use 24
 # KDiskMark
 echo "⬇️  Installing KDiskMark..."
 sudo dnf install -y kdiskmark
+
+###################################################################################################################################
+
+# Claude Code
+echo "⬇️  Installing Claude Code..."
+curl -fsSL https://claude.ai/install.sh | bash
 
 ###################################################################################################################################
 

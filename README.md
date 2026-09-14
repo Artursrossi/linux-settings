@@ -69,12 +69,14 @@
 - <code>❯ blueman</code>
 - <code>❯ nmap</code>
 - <code>❯ telnet</code>
+- <code>❯ gh (GitHub CLI)</code>
 - <code>❯ Google Chrome</code>
 - <code>❯ Visual Studio Code</code>
 - <code>❯ Docker</code>
 - <code>❯ Node Version Manager</code>
 - <code>❯ Veracrypt</code>
 - <code>❯ KDiskMark</code>
+- <code>❯ Claude Code</code>
 
 ---
 
