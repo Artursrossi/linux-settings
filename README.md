@@ -101,6 +101,7 @@
 - <code>❯ Obsidian</code>
 - <code>❯ Resources</code>
 - <code>❯ gThumb</code>
+- <code>❯ Draw.io</code>
 
 ---
 

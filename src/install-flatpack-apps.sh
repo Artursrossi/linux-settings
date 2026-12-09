@@ -19,6 +19,7 @@
 # - Obsidian
 # - Resources
 # - gThumb (Image viewer and organizer for HEIC format)
+# - Draw.io
 
 #!/bin/bash
 
@@ -55,6 +56,7 @@ FLATPAK_APPS=(
     md.obsidian.Obsidian
     net.nokyan.Resources
     org.gnome.gThumb
+    com.jgraph.drawio.desktop
 )
 
 ###################################################################################################################################
