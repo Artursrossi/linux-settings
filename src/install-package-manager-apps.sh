@@ -1,3 +1,7 @@
+#!/bin/bash
+
+###################################################################################################################################
+
 # Install Apps via package manager
 # Binaries list:
 # - htop
@@ -17,8 +21,9 @@
 # - KDiskMark
 # - Claude Code
 
-#!/bin/bash
+###################################################################################################################################
 
+# Stop the script on the first error
 set -e
 
 ###################################################################################################################################
@@ -53,6 +58,9 @@ sudo dnf install -y "${PACKAGES[@]}"
 
 # Google Chrome
 echo "📦  Installing google-chrome-stable..."
+# The google-chrome repo is disabled unless Third-Party Repositories were enabled on first boot: enable it explicitly
+sudo dnf install -y fedora-workstation-repositories
+sudo dnf config-manager setopt google-chrome.enabled=1
 sudo dnf install -y google-chrome-stable
 
 ###################################################################################################################################
@@ -68,7 +76,7 @@ sudo dnf install -y code
 
 # Docker
 echo "📦  Installing docker..."
-sudo dnf config-manager addrepo --from-repofile https://download.docker.com/linux/fedora/docker-ce.repo
+sudo dnf config-manager addrepo --overwrite --from-repofile https://download.docker.com/linux/fedora/docker-ce.repo  # --overwrite: re-runs don't fail
 sudo dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 
 # Start and enable docker service
@@ -78,49 +86,52 @@ sudo systemctl enable docker
 
 # Add user to docker group to run docker without sudo
 echo "🔌 Adding current user to docker group..."
-sudo usermod -aG docker $USER
+sudo usermod -aG docker "$USER"
 echo "🚪 You may need to log out and log back in for Docker group changes to take effect."
 
 ###################################################################################################################################
 
 # Node Version Manager (NVM)
 echo "📦  Installing Node Version Manager (NVM)..."
-if [ -d "$HOME/.nvm" ]; then
+export NVM_DIR="$HOME/.nvm"
+if [ -d "$NVM_DIR" ]; then
     echo "✔️  NVM is already installed. Skipping."
 else
-    curl -o- https://raw.githubusercontent.com/Artursrossi/fork-nvm/master/install.sh | bash
-    echo "✅ NVM installed. Please restart your terminal to use it."
+    # PROFILE=/dev/null: the installer must not edit shell files itself (from this bash script it would pick ~/.bashrc)
+    curl -fsSL https://raw.githubusercontent.com/Artursrossi/fork-nvm/master/install.sh | PROFILE=/dev/null bash
+    echo "✅ NVM installed."
 fi
 
-# Manual intervention to add NVM to .zshrc
-# export NVM_DIR="$HOME/.nvm"
-# [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-# [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
-echo "[MANUAL INTERVENTION] - Edit ~/.zshrc file."
-echo "Add these lines:"
-echo ""
-echo "export NVM_DIR=\"$HOME/.nvm\""
-echo "[ -s \"$NVM_DIR/nvm.sh\" ] && \. \"$NVM_DIR/nvm.sh\""
-echo "[ -s \"$NVM_DIR/bash_completion\" ] && \. \"$NVM_DIR/bash_completion\""
-echo ""
-read -p "Have you saved the changes to ~/.zshrc? (y/N) " -n 1 -r
-echo
-if [[ ! $REPLY =~ ^[Yy]$ ]]
-then
-    echo "Configuration incomplete. Please update ~/.zshrc to use the new plugins."
+# Add NVM to ~/.zshrc (only once)
+ZSHRC="$HOME/.zshrc"
+if grep -qs 'NVM_DIR=' "$ZSHRC"; then
+    echo "✔️  NVM is already configured on ~/.zshrc. Skipping."
+else
+    echo "🔌 Adding NVM to ~/.zshrc..."
+    cat >> "$ZSHRC" <<'EOF'
+
+# Node Version Manager (NVM)
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+EOF
+fi
+
+# Load NVM into this script (sourcing ~/.zshrc from bash doesn't work: it's zsh syntax)
+# nvm.sh is not written for 'set -e', so disable it while nvm runs
+set +e
+\. "$NVM_DIR/nvm.sh"
+
+# Install NodeJS and make it the default for new terminals
+NODE_VERSION=26
+echo "🔌 Installing NodeJS $NODE_VERSION..."
+nvm install "$NODE_VERSION" && nvm alias default "$NODE_VERSION"
+NVM_STATUS=$?
+set -e
+if [ "$NVM_STATUS" -ne 0 ]; then
+    echo "❌ Failed to install NodeJS $NODE_VERSION with nvm."
     exit 1
 fi
-
-# Reload zsh
-echo "🔄 Reloading zshrc config..."
-source ~/.zshrc
-
-# Load NodeJS from nvm
-echo "🔌 Install latest LTS NodeJS version..."
-nvm install 24
-
-echo "🔌 Use latest LTS NodeJS version..."
-nvm use 24
 
 ###################################################################################################################################
 
