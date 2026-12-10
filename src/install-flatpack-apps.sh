@@ -1,3 +1,7 @@
+#!/bin/bash
+
+###################################################################################################################################
+
 # Install Apps using Flatpak
 # List of Flatpak apps to install
 # - pgAdmin4
@@ -21,8 +25,9 @@
 # - gThumb (Image viewer and organizer for HEIC format)
 # - Draw.io
 
-#!/bin/bash
+###################################################################################################################################
 
+# Stop the script on the first error
 set -e
 
 ###################################################################################################################################
@@ -64,6 +69,8 @@ FLATPAK_APPS=(
 # Add Flathub repository if not already added
 echo "🔄 Updating flathub..."
 sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+# On a fresh Fedora install Flathub can exist but be disabled (third-party repos off): --if-not-exists won't fix that
+sudo flatpak remote-modify --enable flathub
 
 ###################################################################################################################################
 
