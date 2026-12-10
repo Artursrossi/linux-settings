@@ -80,7 +80,7 @@ bash src/backups-config.sh   # Snapper snapshots + grub-btrfs boot menu
 ### Disk Partitions:
 
 ```sh
-├── EFI /boot/efi (vfat filesystem) [1GB]
+├── EFI /boot/efi (EFI system partition) [1GB]
 ├── boot /boot (EXT4) [2GB]
 └── Artur / (btrfs w/ LUKS2 ENC) [All Free Space]
     ├── top-level no assigned mount point (btrfs subvolume)

@@ -152,6 +152,18 @@ sudo dnf install -y kdiskmark
 echo "⬇️  Installing Claude Code..."
 curl -fsSL https://claude.ai/install.sh | bash
 
+# Add ~/.local/bin to PATH on ~/.zshrc (only once)
+if grep -qs '\.local/bin' "$HOME/.zshrc"; then
+    echo "✔️  ~/.local/bin is already on PATH in ~/.zshrc. Skipping."
+else
+    echo "🔌 Adding ~/.local/bin to PATH in ~/.zshrc..."
+    cat >> "$HOME/.zshrc" <<'EOF'
+
+# Local binaries (Claude Code, etc.)
+export PATH="$HOME/.local/bin:$PATH"
+EOF
+fi
+
 ###################################################################################################################################
 
 echo "🚀 Done!"
