@@ -1,5 +1,7 @@
 #!/bin/bash
 
+###################################################################################################################################
+
 # Snapper configuration
 # Snapshots subvolume: 'snapshots' (top level), mounted on /.snapshots
 # Snapper Cleanup: Enabled
@@ -13,6 +15,9 @@
 # - Number: 10
 # GRUB menu entries for snapshots: grub-btrfs (auto-updated on new snapshots)
 
+###################################################################################################################################
+
+# Stop the script on the first error
 set -e
 
 ###################################################################################################################################
