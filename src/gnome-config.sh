@@ -1,3 +1,7 @@
+#!/bin/bash
+
+###################################################################################################################################
+
 # Gnome Configuration Script
 # Icons Theme: Yaru
 # Cursor Theme: Yaru
@@ -9,8 +13,9 @@
 # Gnome Extensions:
 # - dash-to-dock
 
-#!/bin/bash
+###################################################################################################################################
 
+# Stop the script on the first error
 set -e
 
 ###################################################################################################################################
@@ -18,6 +23,12 @@ set -e
 # Ensure the script is run without sudo privileges
 if [ "$EUID" -eq 0 ]; then
   echo "❌ You cannot run this script with sudo privileges."
+  exit 1
+fi
+
+# Ensure the script is run inside a GNOME session (gsettings/gnome-extensions don't apply from a TTY or SSH)
+if [[ "$XDG_CURRENT_DESKTOP" != *GNOME* ]] || [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then
+  echo "❌ Run this script from a terminal inside your GNOME desktop session."
   exit 1
 fi
 
@@ -33,33 +44,57 @@ sudo dnf install -y gnome-tweaks
 echo "📦 Installing yaru-theme..."
 sudo dnf install -y yaru-theme
 
+# Apply Yaru themes
+echo "🔌 Applying Yaru icons, cursor, legacy applications and sounds themes..."
+gsettings set org.gnome.desktop.interface icon-theme 'Yaru'
+gsettings set org.gnome.desktop.interface cursor-theme 'Yaru'
+gsettings set org.gnome.desktop.interface gtk-theme 'Yaru'
+gsettings set org.gnome.desktop.sound theme-name 'Yaru'
+
 ###################################################################################################################################
 
 # Install gnome-shell-extension-dash-to-dock
 echo "📦 Installing gnome-shell-extension-dash-to-dock..."
 sudo dnf install -y gnome-shell-extension-dash-to-dock
 
-# Move extension from /usr/share/gnome-shell/extensions/ to ~/.local/share/gnome-shell/extensions/
-EXTENSION_SRC="/usr/share/gnome-shell/extensions/dash-to-dock@micxgx.gmail.com"
-EXTENSION_DEST="$HOME/.local/share/gnome-shell/extensions/dash-to-dock@micxgx.gmail.com"
-
-if [ -d "$EXTENSION_SRC" ]; then
-    echo "📂 Copying dash-to-dock extension to local directory..."
-    mkdir -p "$(dirname "$EXTENSION_DEST")"  # Ensure the destination directory exists
-    cp -r "$EXTENSION_SRC" "$EXTENSION_DEST"  # Copy the directory recursively
+# Do NOT copy the extension to ~/.local/share/gnome-shell/extensions/: a local copy takes precedence over the
+# system one and is never updated by dnf, so after a Fedora/GNOME upgrade it becomes incompatible and gets disabled.
+# Remove a stale local copy left by older versions of this script.
+EXTENSION_UUID="dash-to-dock@micxgx.gmail.com"
+LOCAL_EXTENSION_DIR="$HOME/.local/share/gnome-shell/extensions/$EXTENSION_UUID"
+if [ -d "$LOCAL_EXTENSION_DIR" ]; then
+    echo "🧹 Removing stale local copy of dash-to-dock extension..."
+    rm -rf "$LOCAL_EXTENSION_DIR"
 fi
 
 ###################################################################################################################################
 
 # Activate dash-to-dock extension
+# gnome-extensions only knows extensions the running shell has scanned (newly installed ones need a re-login on Wayland),
+# so fall back to adding it to the enabled-extensions list directly; it loads on next login.
 echo "🔌 Activating dash-to-dock extension..."
-gnome-extensions enable dash-to-dock@micxgx.gmail.com
+gsettings set org.gnome.shell disable-user-extensions false  # Global "Extensions" switch must be on
+if ! gnome-extensions enable "$EXTENSION_UUID" 2>/dev/null; then
+    ENABLED="$(gsettings get org.gnome.shell enabled-extensions)"
+    if [[ "$ENABLED" != *"'$EXTENSION_UUID'"* ]]; then
+        if [[ "$ENABLED" == "@as []" || "$ENABLED" == "[]" ]]; then
+            gsettings set org.gnome.shell enabled-extensions "['$EXTENSION_UUID']"
+        else
+            gsettings set org.gnome.shell enabled-extensions "${ENABLED%]}, '$EXTENSION_UUID']"
+        fi
+    fi
+    echo "🚪 Log out and log back in to load the dock."
+fi
 
 ###################################################################################################################################
 
 # Set dark mode
 echo "🔌 Setting dark mode..."
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
+
+# Show Minimize and Maximize buttons on all windows (same as GNOME Tweaks > Windows > Titlebar Buttons)
+echo "🔌 Showing minimize and maximize buttons on windows..."
+gsettings set org.gnome.desktop.wm.preferences button-layout 'appmenu:minimize,maximize,close'
 
 # Auto-hide the dock
 echo "🔌 Auto-hide the dock (dash-to-dock extension)..."
@@ -88,16 +123,49 @@ gsettings set org.gnome.shell.extensions.dash-to-dock running-indicator-style 'D
 
 ###################################################################################################################################
 
-# Ubuntu fonts:
-# https://fonts.google.com/specimen/Ubuntu
-# https://fonts.google.com/specimen/Ubuntu+Mono
-# https://fonts.google.com/share?selection.family=Ubuntu+Mono:ital,wght@0,400;0,700;1,400;1,700|Ubuntu:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400;1,500;1,700
-# Copy to /usr/share/fonts/
-# sudo cp -r Ubuntu /usr/share/fonts/
-# sudo cp -r Ubuntu_Mono /usr/share/fonts/
+# Ubuntu fonts (not packaged in Fedora repos)
+# Source: Google Fonts repository (same files as https://fonts.google.com/specimen/Ubuntu and /specimen/Ubuntu+Mono)
+GOOGLE_FONTS_URL="https://raw.githubusercontent.com/google/fonts/main/ufl"
+
+install_font_family() {
+    local src_dir="$1" dest_dir="$2"
+    shift 2
+    if [ -d "$dest_dir" ]; then
+        echo "✔️  $(basename "$dest_dir") fonts are already installed. Skipping."
+        return
+    fi
+    echo "⬇️  Downloading $(basename "$dest_dir") fonts..."
+    local tmp_dir
+    tmp_dir="$(mktemp -d)"
+    for font in "$@"; do
+        curl -fsSL -o "$tmp_dir/$font" "$GOOGLE_FONTS_URL/$src_dir/$font"
+    done
+    curl -fsSL -o "$tmp_dir/LICENCE.txt" "$GOOGLE_FONTS_URL/$src_dir/LICENCE.txt"
+    sudo mkdir -p "$dest_dir"
+    sudo cp "$tmp_dir"/* "$dest_dir/"
+    sudo chmod 644 "$dest_dir"/*
+    rm -rf "$tmp_dir"
+}
+
+install_font_family ubuntu /usr/share/fonts/Ubuntu \
+    Ubuntu-Light.ttf Ubuntu-LightItalic.ttf \
+    Ubuntu-Regular.ttf Ubuntu-Italic.ttf \
+    Ubuntu-Medium.ttf Ubuntu-MediumItalic.ttf \
+    Ubuntu-Bold.ttf Ubuntu-BoldItalic.ttf
+
+install_font_family ubuntumono /usr/share/fonts/Ubuntu_Mono \
+    UbuntuMono-Regular.ttf UbuntuMono-Italic.ttf \
+    UbuntuMono-Bold.ttf UbuntuMono-BoldItalic.ttf
 
 # Update font cache
-# sudo fc-cache -f -v
+echo "🔄 Updating font cache..."
+sudo fc-cache -f
+
+# Apply fonts
+echo "🔌 Setting interface, document and monospace fonts..."
+gsettings set org.gnome.desktop.interface font-name 'Ubuntu 12'
+gsettings set org.gnome.desktop.interface document-font-name 'Ubuntu 12'
+gsettings set org.gnome.desktop.interface monospace-font-name 'Ubuntu Mono 14'
 
 ###################################################################################################################################
 
