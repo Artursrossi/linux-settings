@@ -138,7 +138,7 @@ fi
 # Veracrypt
 # Download RPM package on: https://veracrypt.io/en/Downloads.html
 # sudo dnf install fuse fuse-libs
-# sudo rpm -i veracrypt-*.rpm
+# sudo dnf install veracrypt-*.rpm
 
 ###################################################################################################################################
 
