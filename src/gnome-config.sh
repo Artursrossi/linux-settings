@@ -10,6 +10,8 @@
 # Interface Text Font: Ubuntu Regular (12 px)
 # Document Text Font: Ubuntu Regular (12 px)
 # Monospace Text Font: Ubuntu Mono Regular (14 px)
+# Clock: 24-hour format, with weekday and seconds
+# Power Saving: Automatic Screen Blank (10 min), Automatic Suspend (1 hour)
 # Gnome Extensions:
 # - dash-to-dock
 
@@ -95,6 +97,23 @@ gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark'
 # Show Minimize and Maximize buttons on all windows (same as GNOME Tweaks > Windows > Titlebar Buttons)
 echo "🔌 Showing minimize and maximize buttons on windows..."
 gsettings set org.gnome.desktop.wm.preferences button-layout 'appmenu:minimize,maximize,close'
+
+# Top bar clock: 24-hour format, show weekday and seconds (Settings > System > Date & Time)
+echo "🔌 Setting clock to 24-hour format with weekday and seconds..."
+gsettings set org.gnome.desktop.interface clock-format '24h'
+gsettings set org.gnome.desktop.interface clock-show-weekday true
+gsettings set org.gnome.desktop.interface clock-show-seconds true
+
+# Power saving: blank screen after 10 minutes of inactivity (Settings > Power > Automatic Screen Blank)
+echo "🔌 Setting automatic screen blank to 10 minutes..."
+gsettings set org.gnome.desktop.session idle-delay 600
+
+# Power saving: suspend after 1 hour of inactivity, both plugged in and on battery (Settings > Power > Automatic Suspend)
+echo "🔌 Setting automatic suspend to 1 hour..."
+gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type 'suspend'
+gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-timeout 3600
+gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-battery-type 'suspend'
+gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-battery-timeout 3600
 
 # Auto-hide the dock
 echo "🔌 Auto-hide the dock (dash-to-dock extension)..."
